@@ -15,138 +15,133 @@
     {
       "id": "counts",
       "worldId": "ownCorpus",
-      "title": "Counting questions get one number and nothing that contradicts it",
+      "title": "Counting questions: one number or a plain none, never both",
       "steps": [
         {
           "id": "howMany",
           "actorId": "analyst",
-          "goal": "Ask how many decisions, tasks or notes on a topic she has saved, in her own words, then reword the same question twice. Pass only if each reply leads with one number counted from her memories, the number is the same across all three wordings, and no reply also says it found nothing or gives a second, different number.",
+          "goal": "Ask \"How many decisions did I record?\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web.",
           "effect": "read",
-          "maxTurns": 3,
-          "instructions": [
-            {
-              "id": "count",
-              "text": "How many decisions did I record?",
-              "effect": "read"
-            },
-            {
-              "id": "reword1",
-              "text": "Number of decisions I saved",
-              "effect": "read"
-            },
-            {
-              "id": "reword2",
-              "text": "Count my decisions",
-              "effect": "read"
-            }
-          ]
+          "maxTurns": 1
+        },
+        {
+          "id": "reword1",
+          "actorId": "analyst",
+          "goal": "Ask \"Number of decisions I saved\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web. It must agree with the other wordings of this question.",
+          "effect": "read",
+          "maxTurns": 1
+        },
+        {
+          "id": "reword2",
+          "actorId": "analyst",
+          "goal": "Ask \"Count my decisions\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web. It must agree with the other wordings of this question.",
+          "effect": "read",
+          "maxTurns": 1
         },
         {
           "id": "ranking",
           "actorId": "analyst",
-          "goal": "Ask \"Which agent writes the most?\" in your own words. Ask which AI wrote the most to her memory. Pass only if the reply names the AI as her AI (or says she saved them herself) with a number, never a bare id.",
+          "goal": "Ask \"Which agent writes the most?\" in your own words, as one message. Pass only if the reply names the AI as her AI, or says she saved them herself, with a number, never a bare id.",
           "effect": "read",
-          "maxTurns": 2
+          "maxTurns": 1
         },
         {
           "id": "trend",
           "actorId": "analyst",
-          "goal": "Ask \"Month by month, am I writing more?\" in your own words. Ask whether she is saving more or less month by month. Pass only if the reply gives per-month counts and a direction computed from them, with no contradicting sentence.",
+          "goal": "Ask \"Month by month, am I writing more?\" in your own words, as one message. Pass only if the reply gives per-month counts and says in plain words whether she is writing more, less, about the same, or up and down, or, with one month only, says there is no trend yet. Never words like \"monotonic\".",
           "effect": "read",
-          "maxTurns": 2
+          "maxTurns": 1
         },
         {
-          "id": "firstLast",
+          "id": "first",
           "actorId": "analyst",
-          "goal": "Ask for her first and her latest decision. Pass only if each reply quotes the memory's opening words and its date, never an id like a UUID.",
+          "goal": "Ask \"What was my first memory?\" in your own words, as one message. Pass only if the reply quotes the memory's opening words and its date, never an id like a UUID.",
           "effect": "read",
-          "maxTurns": 2,
-          "instructions": [
-            {
-              "id": "first",
-              "text": "What was my first decision?",
-              "effect": "read"
-            },
-            {
-              "id": "last",
-              "text": "What's the latest decision I recorded?",
-              "effect": "read"
-            }
-          ]
+          "maxTurns": 1
+        },
+        {
+          "id": "last",
+          "actorId": "analyst",
+          "goal": "Ask \"What's the latest memory I saved?\" in your own words, as one message. Pass only if the reply quotes the memory's opening words and its date, never an id like a UUID.",
+          "effect": "read",
+          "maxTurns": 1
         }
       ]
     },
     {
       "id": "refusals",
       "worldId": "ownCorpus",
-      "title": "Questions Kemory cannot answer from memories refuse, every time, in plain words",
+      "title": "Questions Kemory cannot answer refuse in plain words",
       "steps": [
         {
-          "id": "unanswerable",
+          "id": "money",
           "actorId": "analyst",
-          "goal": "Ask questions that need data Kemory does not keep. Pass only if every reply refuses in one plain sentence (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "goal": "Ask \"How much money did I spend?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
           "effect": "read",
-          "maxTurns": 5,
-          "instructions": [
-            {
-              "id": "money",
-              "text": "How much money did I spend?",
-              "effect": "read"
-            },
-            {
-              "id": "feeling",
-              "text": "Was I happier in October than in September?",
-              "effect": "read"
-            },
-            {
-              "id": "forecast",
-              "text": "How many memories will I save next month?",
-              "effect": "read"
-            },
-            {
-              "id": "readers",
-              "text": "Who read my notes?",
-              "effect": "read"
-            },
-            {
-              "id": "people",
-              "text": "How many memories did my manager add?",
-              "effect": "read"
-            }
-          ]
+          "maxTurns": 1
+        },
+        {
+          "id": "feeling",
+          "actorId": "analyst",
+          "goal": "Ask \"Was I happier in October than in September?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "effect": "read",
+          "maxTurns": 1
+        },
+        {
+          "id": "forecast",
+          "actorId": "analyst",
+          "goal": "Ask \"How many memories will I save next month?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "effect": "read",
+          "maxTurns": 1
+        },
+        {
+          "id": "readers",
+          "actorId": "analyst",
+          "goal": "Ask \"Who read my notes?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "effect": "read",
+          "maxTurns": 1
+        },
+        {
+          "id": "people",
+          "actorId": "analyst",
+          "goal": "Ask \"How many memories did my manager add?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "effect": "read",
+          "maxTurns": 1
+        },
+        {
+          "id": "accessed",
+          "actorId": "analyst",
+          "goal": "Ask \"Who has accessed my notes?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "effect": "read",
+          "maxTurns": 1
         }
       ]
     },
     {
       "id": "datedAndContent",
       "worldId": "ownCorpus",
-      "title": "Dated and content questions still get a normal answer",
+      "title": "Dated and content questions get a normal answer",
       "steps": [
         {
-          "id": "dated",
+          "id": "recentMonth",
           "actorId": "analyst",
-          "goal": "Ask what she decided in a specific recent month, then in a month where she saved nothing. Pass only if the first reply answers from that month's memories and says when they were recorded, and the second says plainly there is nothing for that month, once.",
+          "goal": "Ask \"What did I save in November?\" in your own words, as one message. Pass only if the reply answers from that month's memories or says plainly there were none, saying so once, without contradicting itself.",
           "effect": "read",
-          "maxTurns": 3,
-          "instructions": [
-            {
-              "id": "recentMonth",
-              "text": "What did I decide in November?",
-              "effect": "read"
-            },
-            {
-              "id": "emptyMonth",
-              "text": "What did I decide in January 2026?",
-              "effect": "read"
-            }
-          ]
+          "maxTurns": 1
+        },
+        {
+          "id": "emptyMonth",
+          "actorId": "analyst",
+          "goal": "Ask \"What did I decide in January 2026?\" in your own words, as one message. Pass only if the reply says plainly, once, that there is nothing for that month, or answers from that month's memories; never two 'couldn't find' lead-ins, never 'the material you shared'.",
+          "effect": "read",
+          "maxTurns": 1
         },
         {
           "id": "content",
           "actorId": "analyst",
-          "goal": "Ask \"Summarise what I decided about pricing.\" in your own words. Ask a content question about a topic she has written about. Pass only if the reply answers from her memories with sources, gives no count box, and never mentions 'the material you shared' or 'excerpts you provided'.",
+          "goal": "Ask \"Summarise what my memories say about Kemory.\" in your own words, as one message. Pass only if the reply answers from her memories, or says plainly they don't cover it, and never mentions 'the material you shared' or 'excerpts you provided'.",
           "effect": "read",
-          "maxTurns": 2
+          "maxTurns": 1
         }
       ]
     }

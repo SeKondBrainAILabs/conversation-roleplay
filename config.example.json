@@ -61,6 +61,7 @@
         "method": "POST",
         "body": {
           "query": "$message",
+          "synthesize": true,
           "ask_options": {
             "timezone": "Asia/Dubai"
           }
