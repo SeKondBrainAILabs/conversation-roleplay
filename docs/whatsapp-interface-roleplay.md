@@ -36,3 +36,5 @@ The adapter uses the bound actor's credentials. The bridge must enforce the QA a
 The runner stores the selected interface, product presentation and both interface verdicts per turn. A failed interface judgment fails the step. An uncertain or invalid judgment leaves it unverified. Interface preferences do not enqueue HAI capability repairs. This adds one judge call per delivered WhatsApp turn to the campaign's existing model budget. An invalid actor choice can get one additional format-only model call before dispatch; it never retries a target turn.
 
 The repository's integration test uses an isolated loopback bridge. A full product campaign needs a deployed QA bridge implementing this contract before launch.
+
+For the real UCG ingress/worker fixture and production adoption boundary, see [the contact-free UCG bridge](../qa/ucg/README.md).
