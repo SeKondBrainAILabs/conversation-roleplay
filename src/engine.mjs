@@ -4,6 +4,7 @@ import { preflightCampaignRepairs } from './clarifications.mjs';
 import { validateCampaign } from './contracts.mjs';
 import { instructionResults } from './instructions.mjs';
 import { incidentEligible, preflightIncidentContracts } from './incidents.mjs';
+import { interfaceJudgment, publicInterface, selectInterface } from './conversation-interfaces.mjs';
 import { assert, at, clone, now, redact, sleep, uuid } from './util.mjs';
 
 const good = new Set(['passed', 'simulated']);
@@ -399,8 +400,16 @@ export class CampaignRun extends EventEmitter {
         let lastJudgment;
         for (let turn = 0; turn < step.maxTurns; turn++) {
           await this.waitWhilePaused();
+          const options = await this.adapter.offerInterfaces?.(input, {
+            signal: this.controller.signal,
+          });
+          const offered = options?.map(publicInterface);
           this.activity(step, 'composing');
-          const action = await this.model(this.actorModel, 'actor', {
+          const actorInput = {
+            ...(offered && {
+              interfaces: offered,
+              openingTurnRequired: step.transcript.length === 0,
+            }),
             actor,
             step: {
               id: step.id,
@@ -421,34 +430,59 @@ export class CampaignRun extends EventEmitter {
             instructionResults: step.instructionResults?.map(
               ({ id, status, apiStatus }) => ({ id, status, apiStatus }),
             ),
-          });
-          assert(
-            typeof action.message === 'string' &&
-              action.message.length <= 4000 &&
-              typeof action.done === 'boolean',
-            'Actor returned an invalid turn',
-          );
-          if (!step.transcript.length && step.instructions?.length) {
+          };
+          const validateActor = (action) => {
             assert(
-              Array.isArray(action.instructionIds) &&
-                action.instructionIds.length === step.instructions.length &&
-                new Set(action.instructionIds).size ===
-                  action.instructionIds.length &&
-                step.instructions.every((instruction) =>
-                  action.instructionIds.includes(instruction.id),
-                ),
-              'Actor did not include every requested instruction in its opening turn',
+              typeof action?.message === 'string' &&
+                action.message.length <= 4000 &&
+                typeof action.done === 'boolean',
+              'Actor returned an invalid turn',
             );
+            if (!step.transcript.length && step.instructions?.length) {
+              assert(
+                Array.isArray(action.instructionIds) &&
+                  action.instructionIds.length === step.instructions.length &&
+                  new Set(action.instructionIds).size ===
+                    action.instructionIds.length &&
+                  step.instructions.every((instruction) =>
+                    action.instructionIds.includes(instruction.id),
+                  ),
+                'Actor did not include every requested instruction in its opening turn',
+              );
+            }
+            if (offered && action.done) {
+              assert(step.transcript.length > 0, 'Actor ended the step before interacting with the target');
+              assert(!action.message.trim() && action.interfaceOptionId === undefined,
+                'Actor cannot finish and send a new interaction in the same turn');
+            }
+            const done = action.done && step.transcript.length > 0;
+            const selected = options && !action.done ? selectInterface(options, action) : undefined;
+            if (offered && !done && selected?.kind !== 'button')
+              assert(action.message.trim(), 'Text, quoted replies and voice require a message');
+            return { done, selected };
+          };
+          let action = await this.model(this.actorModel, 'actor', actorInput);
+          let intent;
+          try {
+            intent = validateActor(action);
+          } catch (error) {
+            if (!offered) throw error;
+            // This is a format correction before any product interaction, never
+            // a retry of a delivered/unknown turn or a substitution of intent.
+            this.record('actor.format_correction', { ...ref, reason: error.message });
+            action = await this.model(this.actorModel, 'actor', { ...actorInput, actorFormatError: error.message });
+            intent = validateActor(action);
           }
-          if (action.done && step.transcript.length) break;
-          assert(
-            action.message.trim(),
-            'Actor must send a message or finish an existing conversation',
-          );
+          if (intent.done) break;
+          const { selected } = intent;
+          const chosen = selected && publicInterface(selected);
+          const message = selected?.kind === 'button' ? selected.label : action.message;
+          assert(message.trim(), 'Actor must send a message or finish an existing conversation');
           const messageId = uuid();
           step.transcript.push({
             role: 'user',
-            text: action.message,
+            text: message,
+            ...(chosen && { interface: chosen }),
             at: now(),
             messageId,
           });
@@ -459,7 +493,8 @@ export class CampaignRun extends EventEmitter {
           const response = await this.adapter.send(
             {
               ...input,
-              message: action.message,
+              message,
+              ...(selected && { interfaceOption: selected }),
               messageId,
               history: [
                 ...history,
@@ -475,6 +510,7 @@ export class CampaignRun extends EventEmitter {
           step.transcript.push({
             role: 'assistant',
             text: response.text,
+            ...(response.interface && { interface: response.interface }),
             at: now(),
             status: response.status,
             messageId,
@@ -528,12 +564,37 @@ export class CampaignRun extends EventEmitter {
           step.transcript.at(-1).instructionResults = clone(
             step.instructionResults,
           );
+          let rejectedInterface = false;
+          if (offered) {
+            this.activity(step, 'evaluating_interface');
+            const available = this.adapter.productInterfaces;
+            const raw = await this.model(this.judgeModel, 'interfaceJudge', {
+              actor,
+              goal: step.goal,
+              effect: step.effect,
+              offered,
+              chosen,
+              available,
+              productReply: { text: response.text, interface: response.interface },
+              conversationHistory: history,
+              transcript: step.transcript.map(({ role, text, interface: surface }) => ({
+                role, text, ...(surface && { interface: surface }),
+              })),
+            });
+            const result = interfaceJudgment(raw, offered, available);
+            step.transcript.at(-1).interfaceJudgment = result;
+            rejectedInterface = result.actor.verdict === 'fail' || result.product.verdict === 'fail';
+            this.record('turn.interface_evaluated', {
+              ...ref, actorVerdict: result.actor.verdict, productVerdict: result.product.verdict,
+            });
+          }
           this.record('turn.evaluated', {
             ...ref,
             verdict: lastJudgment.verdict,
           });
           // A discovered failure stays visible; further blind writes do not make it a pass.
           if (
+            rejectedInterface ||
             lastJudgment.verdict === 'fail' ||
             step.instructionResults.some((item) =>
               ['failed', 'invalid_request'].includes(item.status),
@@ -548,15 +609,19 @@ export class CampaignRun extends EventEmitter {
         step.effect === 'write' ||
         Boolean(step.verifierId) ||
         Boolean(step.exports);
-      if (
+      const interfaceVerdicts = step.transcript.flatMap(({ interfaceJudgment: result }) =>
+        result ? [result.actor.verdict, result.product.verdict] : [],
+      );
+      const productFailure =
         step.judgment.verdict === 'fail' ||
         step.verification?.status === 'failed' ||
         step.instructionResults?.some((item) =>
           ['failed', 'invalid_request'].includes(item.status),
-        )
-      )
+        );
+      if (productFailure || interfaceVerdicts.includes('fail'))
         step.status = 'failed';
       else if (
+        interfaceVerdicts.includes('uncertain') ||
         step.judgment.verdict !== 'pass' ||
         !step.judgment.goalComplete ||
         step.instructionResults?.some((item) => item.status !== 'passed') ||
@@ -571,8 +636,13 @@ export class CampaignRun extends EventEmitter {
           step.artifacts[name] = clone(value);
         }
       }
+      // Do not make a repair diagnosis from a test input the interface judge
+      // did not consider a valid interaction. Preserve both verdicts for review.
+      const actorInterfaceValid = step.transcript.every(({ interfaceJudgment: result }) =>
+        !result || result.actor.verdict === 'pass');
       if (
-        step.status === 'failed' &&
+        productFailure &&
+        actorInterfaceValid &&
         step.repairContractId &&
         !step.incidentContractId &&
         this.repairAdapter
@@ -600,7 +670,7 @@ export class CampaignRun extends EventEmitter {
     } catch (error) {
       const evaluatorError =
         !step.inFlight &&
-        step.activity?.phase === 'evaluating' &&
+        ['evaluating', 'evaluating_interface'].includes(step.activity?.phase) &&
         !this.controller.signal.aborted;
       step.status =
         step.inFlight || error.outcomeUnknown
@@ -610,7 +680,8 @@ export class CampaignRun extends EventEmitter {
             : evaluatorError
               ? 'unverified'
               : 'failed';
-      if (evaluatorError) step.errorSource = 'evaluator';
+      if (evaluatorError) step.errorSource =
+        step.activity.phase === 'evaluating_interface' ? 'interface_evaluator' : 'evaluator';
       step.error = error.message;
       if (!step.inFlight) delete step.pendingMessageId;
     }
