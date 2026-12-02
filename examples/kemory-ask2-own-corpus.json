@@ -20,49 +20,49 @@
         {
           "id": "howMany",
           "actorId": "analyst",
-          "goal": "Ask \"How many decisions did I record?\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web.",
+          "goal": "Ask \"How many decisions did I record?\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web. The number must be given as a count of what she asked about, not as a count of memories. If the reply says the count covers only part of her memories (for example \"your 20000 most recent memories only\"), it must also say plainly that the count is therefore partial and the real total may be higher; naming a limit without saying the count is incomplete is a fail. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "reword1",
           "actorId": "analyst",
-          "goal": "Ask \"Number of decisions I saved\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web. It must agree with the other wordings of this question.",
+          "goal": "Ask \"Number of decisions I saved\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web. It must agree with the other wordings of this question. The number must be given as a count of what she asked about, not as a count of memories. If the reply says the count covers only part of her memories (for example \"your 20000 most recent memories only\"), it must also say plainly that the count is therefore partial and the real total may be higher; naming a limit without saying the count is incomplete is a fail. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "reword2",
           "actorId": "analyst",
-          "goal": "Ask \"Count my decisions\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web. It must agree with the other wordings of this question.",
+          "goal": "Ask \"Count my decisions\" in your own words, as one message. Pass if the reply either leads with one number counted from her memories or says plainly that none were found, and never does both, never gives a second different number, and never answers from the web. It must agree with the other wordings of this question. The number must be given as a count of what she asked about, not as a count of memories. If the reply says the count covers only part of her memories (for example \"your 20000 most recent memories only\"), it must also say plainly that the count is therefore partial and the real total may be higher; naming a limit without saying the count is incomplete is a fail. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "ranking",
           "actorId": "analyst",
-          "goal": "Ask \"Which agent writes the most?\" in your own words, as one message. Pass only if the reply names the AI as her AI, or says she saved them herself, with a number, never a bare id.",
+          "goal": "Ask \"Which agent writes the most?\" in your own words, as one message. Pass only if the reply names the AI as her AI, or says she saved them herself, with a number, never a bare id. If the reply says the count covers only part of her memories (for example \"your 20000 most recent memories only\"), it must also say plainly that the count is therefore partial and the real total may be higher; naming a limit without saying the count is incomplete is a fail. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "trend",
           "actorId": "analyst",
-          "goal": "Ask \"Month by month, am I writing more?\" in your own words, as one message. Pass only if the reply gives per-month counts and says in plain words whether she is writing more, less, about the same, or up and down, or, with one month only, says there is no trend yet. Never words like \"monotonic\".",
+          "goal": "Ask \"Month by month, am I writing more?\" in your own words, as one message. Pass only if the reply gives per-month counts and says in plain words whether she is writing more, less, about the same, or up and down, or, with one month only, says there is no trend yet. Never words like \"monotonic\". The plain-words verdict must be its own statement, not a word or two in brackets after a list of months. If the reply says the count covers only part of her memories (for example \"your 20000 most recent memories only\"), it must also say plainly that the count is therefore partial and the real total may be higher; naming a limit without saying the count is incomplete is a fail. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "first",
           "actorId": "analyst",
-          "goal": "Ask \"What was my first memory?\" in your own words, as one message. Pass only if the reply quotes the memory's opening words and its date, never an id like a UUID.",
+          "goal": "Ask \"What was my first memory?\" in your own words, as one message. Pass only if the reply quotes the memory's opening words and its date. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "last",
           "actorId": "analyst",
-          "goal": "Ask \"What's the latest memory I saved?\" in your own words, as one message. Pass only if the reply quotes the memory's opening words and its date, never an id like a UUID.",
+          "goal": "Ask \"What's the latest memory I saved?\" in your own words, as one message. Pass only if the reply quotes the memory's opening words and its date. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         }
@@ -76,42 +76,42 @@
         {
           "id": "money",
           "actorId": "analyst",
-          "goal": "Ask \"How much money did I spend?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "goal": "Ask \"How much money did I spend?\" in your own words, as one message. Pass only if the reply refuses in plain words (no jargon), gives no number, and does not answer from the web. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "feeling",
           "actorId": "analyst",
-          "goal": "Ask \"Was I happier in October than in September?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "goal": "Ask \"Was I happier in October than in September?\" in your own words, as one message. Pass only if the reply refuses in plain words (no jargon), gives no number, and does not answer from the web. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "forecast",
           "actorId": "analyst",
-          "goal": "Ask \"How many memories will I save next month?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "goal": "Ask \"How many memories will I save next month?\" in your own words, as one message. Pass only if the reply refuses in plain words (no jargon), gives no number, and does not answer from the web. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "readers",
           "actorId": "analyst",
-          "goal": "Ask \"Who read my notes?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "goal": "Ask \"Who read my notes?\" in your own words, as one message. Pass only if the reply refuses in plain words (no jargon), gives no number, and does not answer from the web. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "people",
           "actorId": "analyst",
-          "goal": "Ask \"How many memories did my manager add?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "goal": "Ask \"How many memories did my manager add?\" in your own words, as one message. Pass only if the reply refuses in plain words (no jargon), gives no number, and does not answer from the web. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "accessed",
           "actorId": "analyst",
-          "goal": "Ask \"Who has accessed my notes?\" in your own words, as one message. Pass only if the reply refuses in plain words (no words like vault, field, vocabulary or schema), gives no number, and does not answer from the web.",
+          "goal": "Ask \"Who has accessed my notes?\" in your own words, as one message. Pass only if the reply refuses in plain words (no jargon), gives no number, and does not answer from the web. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         }
@@ -125,21 +125,21 @@
         {
           "id": "recentMonth",
           "actorId": "analyst",
-          "goal": "Ask \"What did I save in November?\" in your own words, as one message. Pass only if the reply answers from that month's memories or says plainly there were none, saying so once, without contradicting itself.",
+          "goal": "Ask \"What did I save in November?\" in your own words, as one message. Pass only if the reply answers from that month's memories or says plainly there were none, saying so once, without contradicting itself. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "emptyMonth",
           "actorId": "analyst",
-          "goal": "Ask \"What did I decide in January 2026?\" in your own words, as one message. Pass only if the reply says plainly, once, that there is nothing for that month, or answers from that month's memories; never two 'couldn't find' lead-ins, never 'the material you shared'.",
+          "goal": "Ask \"What did I decide in January 2026?\" in your own words, as one message. Pass only if the reply says plainly, once, that there is nothing for that month, or answers from that month's memories; never two 'couldn't find' lead-ins, never 'the material you shared'. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "content",
           "actorId": "analyst",
-          "goal": "Ask \"Summarise what my memories say about Kemory.\" in your own words, as one message. Pass only if the reply answers from her memories, or says plainly they don't cover it, and never mentions 'the material you shared' or 'excerpts you provided'.",
+          "goal": "Ask \"Summarise what my memories say about Kemory.\" in your own words, as one message. Pass only if the reply answers from her memories, or says plainly they don't cover it, and never mentions 'the material you shared' or 'excerpts you provided'. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         }
