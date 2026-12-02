@@ -114,9 +114,9 @@ export function validateCampaign(input) {
       if (step.instructions !== undefined) {
         assert(
           Array.isArray(step.instructions) &&
-            step.instructions.length >= 2 &&
+            step.instructions.length >= 1 &&
             step.instructions.length <= 12,
-          'Compound steps need 2–12 instructions',
+          'Supply 1–12 explicit instructions or omit the field',
         );
         const ids = new Set();
         for (const instruction of step.instructions) {
@@ -238,22 +238,41 @@ export function validateGeneratedCampaign(
   {
     target,
     roles,
+    name,
     verifierIds = [],
     fixtureIds = [],
     repairContractIds = [],
     worlds,
   },
 ) {
+  assert(isObject(campaign), 'Planner must return a scenario draft');
   assert(
     campaign.repairAnswers === undefined,
     'Planner cannot author reviewed HAI answers',
   );
-  assert(campaign.target === target, 'Planner changed the target');
+  assert(campaign.target === undefined || campaign.target === target,
+    'Planner changed the target');
   assert(
-    isDeepStrictEqual(campaign.roles, roles),
+    campaign.roles === undefined || isDeepStrictEqual(campaign.roles, roles),
     'Planner changed the supplied roles',
   );
-  const valid = validateCampaign(campaign);
+  const draft = clone(campaign);
+  if (Array.isArray(draft.scenarios)) {
+    for (const scenario of draft.scenarios) {
+      if (!Array.isArray(scenario?.steps)) continue;
+      for (const step of scenario.steps) {
+        if (Array.isArray(step?.instructions) && step.instructions.length === 0)
+          delete step.instructions;
+      }
+    }
+  }
+  const valid = validateCampaign({
+    version: draft.version ?? 1,
+    name: name ?? draft.name ?? 'Generated campaign',
+    target,
+    roles,
+    scenarios: draft.scenarios,
+  });
   for (const scenario of valid.scenarios)
     for (const step of scenario.steps) {
       if (worlds)
