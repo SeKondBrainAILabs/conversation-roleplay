@@ -46,6 +46,9 @@ async function fixture(t, options = {}) {
     const input = JSON.parse(Buffer.concat(chunks).toString());
     turns.push(input);
     if (input.action.kind === 'button' && !options.skipWrite) booked = true;
+    if (options.quoteConfirm && input.effect === 'write' &&
+      input.action.kind === 'quote' && input.action.replyToMessageId === proposal &&
+      input.action.text === 'yes, confirm friday at 5:30') booked = true;
     return reply(200, {
       actorId: input.actorId,
       conversationId: input.conversationId,
@@ -59,7 +62,7 @@ async function fixture(t, options = {}) {
       presentation: input.action.kind === 'quote'
         ? { kind: 'buttons', buttons: ['Confirm Friday'] }
         : { kind: 'text' },
-      text: input.action.kind === 'button' ? 'Friday is booked.' : 'Friday at 5:30 works.',
+      text: booked ? 'Friday is booked.' : 'Friday at 5:30 works.',
     });
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -251,4 +254,16 @@ test('an unsuitable actor interaction cannot trigger HAI capability repair', asy
   assert.equal(result.steps[0].judgment.category, 'missing_capability');
   assert.equal(result.steps[0].transcript[1].interfaceJudgment.actor.verdict, 'fail');
   assert.equal(repairs, 0);
+});
+
+test('a natural quoted confirmation remains an offered option alongside a button', async (t) => {
+  const bridge = await fixture(t, { quoteConfirm: true });
+  const model = models([{ interfaceOptionId: 'quote-1', message: 'yes, confirm friday at 5:30' }]);
+  const scenario = campaign([{ ...baseStep, goal: 'Confirm the Friday lesson', effect: 'write', verifierId: 'write' }]);
+  const result = await new CampaignRun(scenario, { adapter: bridge.adapter, ...model }).start();
+  assert.ok(model.seen[0].interfaces.some(option => option.kind === 'button'));
+  assert.equal(bridge.turns.length, 1);
+  assert.deepEqual(bridge.turns[0].action, { kind: 'quote', text: 'yes, confirm friday at 5:30', replyToMessageId: proposal });
+  assert.equal(result.steps[0].verification.status, 'passed');
+  assert.equal(result.qualified, true);
 });
