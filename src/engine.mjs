@@ -397,7 +397,7 @@ export class CampaignRun extends EventEmitter {
         };
       } else {
         let lastJudgment;
-        for (let turn = 0; turn <= step.maxTurns; turn++) {
+        for (let turn = 0; turn < step.maxTurns; turn++) {
           await this.waitWhilePaused();
           this.activity(step, 'composing');
           const action = await this.model(this.actorModel, 'actor', {
@@ -441,7 +441,6 @@ export class CampaignRun extends EventEmitter {
             );
           }
           if (action.done && step.transcript.length) break;
-          if (turn === step.maxTurns) break;
           assert(
             action.message.trim(),
             'Actor must send a message or finish an existing conversation',
