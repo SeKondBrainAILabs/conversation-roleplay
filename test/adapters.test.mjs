@@ -359,3 +359,30 @@ test('LLM JSON is parsed as data, invalid JSON cannot become an actor action, an
   );
   await assert.rejects(bad.complete('actor', {}), /valid JSON/);
 });
+
+test('a 2xx reply with no text is graded as a decline when the target declares one', async () => {
+  const adapter = (declinePaths) =>
+    new HttpConversationAdapter(
+      {
+        ...base,
+        type: 'http',
+        chat: { path: '/api/ask', body: { query: '$message' } },
+        responsePaths: ['count_answer', 'answer'],
+        ...(declinePaths ? { declinePaths } : {}),
+      },
+      {
+        env,
+        fetchImpl: async (url) =>
+          String(url).endsWith('/api/auth/me')
+            ? response({ data: binding.context })
+            : response({ answer: null, not_synthesized_reason: 'no_evidence' }),
+      },
+    );
+  const declined = await adapter(['not_synthesized_reason']).send(input());
+  assert.equal(declined.declined, 'no_evidence');
+  assert.match(declined.text, /No answer was given.*no_evidence/);
+  await assert.rejects(
+    adapter().send(input()),
+    /did not contain a configured text response/,
+  );
+});

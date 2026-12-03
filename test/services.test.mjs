@@ -209,3 +209,32 @@ test('OAuth transport rejects remote cleartext and does not leak rejected token 
   await assert.rejects(credentials.token(), /must use HTTPS/);
   assert.equal(calls, 0);
 });
+
+test('doctor tries each configured model, and a refused model is not ready', async () => {
+  const stack = (status) =>
+    createServiceStack(
+      { services },
+      {
+        env,
+        fetchImpl: async (url, options) => {
+          const path = new URL(url).pathname;
+          if (path === '/auth/me') return reply({ org_id: orgId, user_id: userId });
+          assert.equal(path, '/v1/chat/completions');
+          assert.equal(JSON.parse(options.body).max_tokens, 16);
+          return status === 200
+            ? reply({ choices: [{ message: { content: '{"ok": true}' } }] })
+            : new Response(JSON.stringify({ detail: 'No model satisfies allocation policy' }), { status });
+        },
+      },
+    );
+  const good = await stack(200).verifyInference();
+  assert.equal(good.ok, true);
+  assert.equal(good.actor.ok && good.judge.ok, true);
+  const refused = await stack(422).verifyInference();
+  assert.equal(refused.ok, false);
+  assert.match(refused.judge.error, /422/);
+  assert.deepEqual(
+    await createServiceStack({}, { env }).verifyInference(),
+    { configured: false, ok: false },
+  );
+});

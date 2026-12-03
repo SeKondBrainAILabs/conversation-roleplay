@@ -35,6 +35,73 @@
     }
   },
   "targets": {
+    "kemory-ask": {
+      "type": "http",
+      "label": "Kemory Ask 2.0 \u00b7 staging QA agent",
+      "baseUrl": "https://kemory-api.staging.apps.s9n.ai",
+      "qaOnly": true,
+      "timezone": "Asia/Dubai",
+      "identity": {
+        "path": "/api/v1/me",
+        "assertions": [
+          {
+            "path": "auth_method",
+            "op": "eq",
+            "expected": "agent"
+          },
+          {
+            "path": "agent_id",
+            "op": "eq",
+            "expected": "$actor.agentId"
+          }
+        ]
+      },
+      "chat": {
+        "path": "/api/v1/ask",
+        "method": "POST",
+        "body": {
+          "query": "$message",
+          "synthesize": true,
+          "ask_options": {
+            "timezone": "Asia/Dubai"
+          }
+        }
+      },
+      "responsePaths": [
+        "count_answer",
+        "answer"
+      ],
+      "declinePaths": [
+        "not_synthesized_reason"
+      ],
+      "bindings": {
+        "ownCorpus": {
+          "analyst": {
+            "qa": true,
+            "isolationKey": "kemory-ask2-own-corpus",
+            "headersEnv": {
+              "X-API-Key": "ROLEPLAY_KEMORY_API_KEY"
+            },
+            "context": {
+              "agentId": "REPLACE_WITH_YOUR_QA_AGENT_ID"
+            }
+          }
+        },
+        "syntheticSet": {
+          "analyst": {
+            "qa": true,
+            "isolationKey": "kemory-ask2-qa",
+            "headersEnv": {
+              "X-API-Key": "ROLEPLAY_KEMORY_API_KEY"
+            },
+            "context": {
+              "agentId": "REPLACE_WITH_YOUR_QA_AGENT_ID"
+            }
+          }
+        }
+      },
+      "verifiers": {}
+    },
     "piggybank": {
       "type": "piggybank",
       "label": "PiggyBank \u00b7 isolated QA",

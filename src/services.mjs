@@ -252,6 +252,43 @@ export function createServiceStack(config = {}, options = {}) {
       );
       return coreBackend ? coreBackend.identity({ force: true }) : null;
     },
+    /**
+     * One tiny completion per configured Core AI model (actor and judge), so
+     * doctor catches a model the allocation policy refuses ("auto" answering
+     * 422) before a campaign launches, not on its first step. Only `doctor`
+     * calls this: every launch's preflight stays free of model calls.
+     */
+    async verifyInference() {
+      if (!services.coreAi) return { configured: false, ok: false };
+      const results = {};
+      for (const kind of ['actor', 'judge']) {
+        const model = this.model(kind);
+        const start = performance.now();
+        try {
+          const { url, ...transport } = await model.transport('judge', {
+            probe: 'Reply with the JSON object {"ok": true}.',
+          });
+          transport.body.max_tokens = 16;
+          await jsonRequest(url, {
+            ...transport,
+            fetchImpl: options.fetchImpl,
+            timeoutMs: 30000,
+          });
+          results[kind] = {
+            ok: true,
+            model: transport.body.model,
+            latencyMs: Math.round(performance.now() - start),
+          };
+        } catch (error) {
+          results[kind] = { ok: false, error: error.message };
+        }
+      }
+      return {
+        configured: true,
+        ok: Object.values(results).every((r) => r.ok),
+        ...results,
+      };
+    },
     async check() {
       const report = {};
       const run = async (name, operation) => {
