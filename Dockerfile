@@ -10,6 +10,8 @@ COPY package.json LICENSE README.md ./
 COPY src ./src
 COPY web ./web
 COPY examples ./examples
+COPY qa/ucg ./qa/ucg
+COPY integrations/kora ./integrations/kora
 RUN mkdir -p /data/runs /config && chown -R node:node /data /config
 USER node
 EXPOSE 4318

@@ -55,6 +55,9 @@ export function incidentEligible(step) {
     step.status === 'failed' &&
     !step.error &&
     !step.errorSource &&
+    !step.transcript?.some((turn) =>
+      turn.interfaceJudgment && turn.interfaceJudgment.actor.verdict !== 'pass'
+    ) &&
     ((step.verification?.status === 'failed' &&
       step.verification.checks?.some((item) => item.passed === false)) ||
       (step.judgment?.verdict === 'fail' &&
