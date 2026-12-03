@@ -11,6 +11,7 @@ import {
 } from './util.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
+import { replyInterfaces, whatsappOptions, whatsappReply } from './conversation-interfaces.mjs';
 
 function partialMatch(value, expected) {
   return isObject(expected)
@@ -452,6 +453,100 @@ export class HttpConversationAdapter {
   }
 }
 
+/** A reviewed QA bridge transports actual WhatsApp-shaped actions, without exposing provider IDs to models. */
+export class WhatsAppConversationAdapter extends HttpConversationAdapter {
+  constructor(config, options) {
+    super(config, options);
+    this.whatsapp = config.whatsapp;
+    assert(
+      config.qaOnly === true && this.whatsapp?.inboxPath && this.whatsapp.turnPath,
+      'WhatsApp targets require a QA-only inbox and turn bridge',
+    );
+    const productInterfaces = this.whatsapp.replyInterfaces ?? ['text', 'buttons'];
+    assert(
+      Array.isArray(productInterfaces) && productInterfaces.includes('text') &&
+      new Set(productInterfaces).size === productInterfaces.length &&
+      productInterfaces.every(kind => replyInterfaces.includes(kind)),
+      'Invalid WhatsApp reply interface configuration',
+    );
+    this.productInterfaces = Object.freeze([...productInterfaces]);
+  }
+  manifest() {
+    return {
+      ...super.manifest(),
+      interfaces: {
+        actor: ['text', 'quote', 'button', ...(this.whatsapp.voice === true ? ['voice'] : [])],
+        product: this.productInterfaces,
+      },
+    };
+  }
+  assertStep(input) {
+    super.assertStep(input);
+    if (input.step.kind === 'fixture') return;
+    assert(input.step.verifierId, 'WhatsApp steps require an independent observer');
+    this.actorId(input);
+  }
+  actorId(input) {
+    const id = this.context(input).actor.userId;
+    assert(typeof id === 'string' && id.length > 0, 'WhatsApp steps need a bound QA userId');
+    return id;
+  }
+  headers(input) {
+    return envHeaders(this.binding(input.worldId, input.actor.id).headersEnv, this.env);
+  }
+  async offerInterfaces(input, { signal } = {}) {
+    await this.guard(input, signal);
+    const { data } = await this.request(
+      { path: this.whatsapp.inboxPath },
+      this.context(input),
+      this.headers(input),
+      signal,
+    );
+    return whatsappOptions(data, input, this.actorId(input), this.whatsapp);
+  }
+  async send(input, { signal } = {}) {
+    this.assertStep(input);
+    await this.guard(input, signal);
+    const actorId = this.actorId(input);
+    const option = input.interfaceOption;
+    assert(option && ['text', 'quote', 'button', 'voice'].includes(option.kind),
+      'WhatsApp requires a resolved action');
+    if (option.kind === 'button')
+      assert(option.choiceId && option.replyToMessageId &&
+        (option.effect === 'read' || (option.effect === 'write' && input.step.effect === 'write')),
+        'WhatsApp button is unavailable for this step');
+    if (option.kind === 'quote') assert(option.replyToMessageId, 'WhatsApp quote requires a message');
+    if (option.kind === 'voice') assert(this.whatsapp.voice === true, 'WhatsApp voice is disabled');
+    const action = {
+      kind: option.kind,
+      ...(option.kind !== 'button' && { text: input.message }),
+      ...(option.replyToMessageId && { replyToMessageId: option.replyToMessageId }),
+      ...(option.choiceId && { choiceId: option.choiceId }),
+    };
+    const { data, status } = await this.request(
+      {
+        path: this.whatsapp.turnPath,
+        method: 'POST',
+        body: '$whatsappTurn',
+      },
+      {
+        ...this.context(input),
+        whatsappTurn: {
+          runId: input.runId,
+          conversationId: input.conversationId,
+          messageId: input.messageId,
+          actorId,
+          effect: input.step.effect,
+          action,
+        },
+      },
+      this.headers(input),
+      signal,
+    );
+    return whatsappReply(data, input, actorId, status, this.productInterfaces);
+  }
+}
+
 /** A local world simulator makes the dashboard runnable without product credentials. */
 export class DemoConversationAdapter {
   kind = 'demo';
@@ -521,7 +616,7 @@ export class DemoConversationAdapter {
 }
 
 export function createAdapter(config, options) {
-  return config.type === 'demo'
-    ? new DemoConversationAdapter(config)
-    : new HttpConversationAdapter(config, options);
+  if (config.type === 'demo') return new DemoConversationAdapter(config);
+  if (config.type === 'piggybank-whatsapp') return new WhatsAppConversationAdapter(config, options);
+  return new HttpConversationAdapter(config, options);
 }

@@ -439,6 +439,7 @@ export function createLab(
             200,
             validateGeneratedCampaign(candidate, {
               target: input.target,
+              name: input.name || 'Generated campaign',
               roles: input.roles,
               verifierIds: hooks.verifiers.map((hook) => hook.id),
               fixtureIds: hooks.fixtures.map((hook) => hook.id),

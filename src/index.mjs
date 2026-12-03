@@ -4,6 +4,7 @@ export { RunStore } from './store.mjs';
 export { JsonChatModel, DemoModel } from './model.mjs';
 export {
   HttpConversationAdapter,
+  WhatsAppConversationAdapter,
   DemoConversationAdapter,
   createAdapter,
 } from './adapters.mjs';
