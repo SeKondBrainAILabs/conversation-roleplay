@@ -10,3 +10,6 @@ test-output
 docs
 test
 deploy
+
+**/__pycache__
+**/*.pyc

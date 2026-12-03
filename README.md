@@ -9,6 +9,8 @@ The local dashboard shows an actor conversation board, scenario dependencies, pe
 
 The service deployment uses **Core Backend for canonical workspace identity**, **Core AI Backend for all actor/planner/judge inference**, **Kora One for the shared capability map and incident queue**, and **Kora HAI for repair candidates**. A standalone Docker container can run on a different machine from the products, exercising the network path a real client uses. The local demo remains available without any of those services.
 
+The optional WhatsApp QA adapter lets actors choose text, a visible quote or button, or a voice note when available. It records separate judgments for the actor’s choice and product presentation. See the [bridge contract and test setup](docs/whatsapp-interface-roleplay.md).
+
 ![Conversation board showing four fictional actors and a simulated lesson lifecycle](docs/images/conversation-board.png)
 
 ## Watch actual conversations

@@ -195,6 +195,8 @@ test('correct permission denials, evaluator errors, invalid actor requests and u
     { error: 'Judge contract invalid' },
     { judgment: { verdict: 'fail', category: 'policy_denial' } },
     { instructionResults: [{ status: 'invalid_request' }] },
+    { transcript: [{ interfaceJudgment: { actor: { verdict: 'fail' } } }] },
+    { transcript: [{ interfaceJudgment: { actor: { verdict: 'uncertain' } } }] },
   ]) {
     const value = { ...step(), ...bad };
     assert.equal(incidentEligible(value), false);

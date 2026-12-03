@@ -10,6 +10,7 @@ export {
 export { JsonChatModel, DemoModel } from './model.mjs';
 export {
   HttpConversationAdapter,
+  WhatsAppConversationAdapter,
   DemoConversationAdapter,
   createAdapter,
 } from './adapters.mjs';

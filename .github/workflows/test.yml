@@ -16,6 +16,15 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: node src/cli.mjs validate examples/lesson-lifecycle.json
+  kora-presentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -B -m unittest discover -s integrations/kora
+      - run: bash -n qa/ucg/smoke.sh
   container:
     needs: test
     strategy:

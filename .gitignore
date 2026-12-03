@@ -7,3 +7,7 @@ config.local.json
 *.private.json
 test-output/
 image-artifact/
+
+# Python integration test bytecode
+__pycache__/
+*.pyc
