@@ -483,7 +483,7 @@ export class CampaignRun extends EventEmitter {
           this.activity(step, 'evaluating');
           lastJudgment = await this.model(this.judgeModel, 'judge', {
             actor,
-            goal: step.goal,
+            goal: judgedGoal(step.goal, this.campaign.answerRules),
             effect: step.effect,
             conversationHistory: history,
             transcript: step.transcript,
@@ -604,4 +604,10 @@ export class CampaignRun extends EventEmitter {
     step.activity = { phase: 'finished', since: step.finishedAt };
     this.record('step.finished', { ...ref, status: step.status });
   }
+}
+
+/** The goal the judge grades: the step's own goal, then the campaign's
+ *  answerRules when it declares any. Campaigns without them are unchanged. */
+export function judgedGoal(goal, answerRules) {
+  return answerRules?.length ? `${goal} ${answerRules.join(' ')}` : goal;
 }
