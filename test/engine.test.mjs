@@ -524,3 +524,70 @@ test('generated live plans use only configured QA worlds and actor bindings', ()
     /unbound actor/,
   );
 });
+
+test('a step spends one actor turn per allowed turn and never composes a turn it cannot send', async () => {
+  // The loop used to run one iteration past maxTurns purely to let the actor
+  // declare itself done, then break regardless. That compose was always
+  // discarded, it only happened on steps that passed, and a transient failure
+  // in it turned an already-judged pass into a failed step.
+  const purposes = [];
+  class CountingModel extends TestModel {
+    async complete(purpose, payload) {
+      purposes.push(purpose);
+      return super.complete(purpose, payload);
+    }
+  }
+  const sent = [];
+  const result = await runner(
+    campaign([scenario('budget', [step('one', 'parent')])]),
+    {
+      actorModel: new CountingModel(),
+      adapter: adapter({
+        send: async (input) => {
+          sent.push(input);
+          return { text: 'Saved', status: 200 };
+        },
+      }),
+    },
+  ).start();
+
+  assert.equal(result.steps[0].status, 'passed');
+  assert.equal(sent.length, 1, 'one message sent for maxTurns: 1');
+  assert.equal(
+    purposes.filter((purpose) => purpose === 'actor').length,
+    1,
+    'no compose beyond the turn budget',
+  );
+});
+
+test('the turn budget still allows every turn it promises', async () => {
+  // Guards the other direction: tightening the bound must not cost a turn.
+  const sent = [];
+  const actor = [];
+  class TalkativeModel extends TestModel {
+    async complete(purpose, payload) {
+      if (purpose === 'actor') {
+        actor.push(payload);
+        // Never finishes voluntarily, so only the budget can stop the loop.
+        return { message: `turn ${actor.length}`, done: false };
+      }
+      return super.complete(purpose, payload);
+    }
+  }
+  const result = await runner(
+    campaign([scenario('budget', [step('one', 'parent', { maxTurns: 3 })])]),
+    {
+      actorModel: new TalkativeModel(),
+      adapter: adapter({
+        send: async (input) => {
+          sent.push(input);
+          return { text: 'Saved', status: 200 };
+        },
+      }),
+    },
+  ).start();
+
+  assert.equal(result.steps[0].status, 'passed');
+  assert.equal(sent.length, 3, 'maxTurns: 3 still sends three messages');
+  assert.equal(actor.length, 3, 'and composes exactly three times');
+});
