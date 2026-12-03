@@ -137,3 +137,28 @@ test('simultaneous recoverers elect exactly one live owner after a hard kill', l
   winners[0].child.send('release'); await exited;
   new RunStore(directory).acquireLease()();
 });
+
+test('a run that fails at launch releases the run-directory lease', async (t) => {
+  const { directory, path } = fixture(t);
+  const campaign = join(directory, 'campaign.json');
+  writeFileSync(
+    campaign,
+    JSON.stringify({
+      version: 1,
+      name: 'unknown target',
+      target: 'nowhere',
+      roles: [{ id: 'a', name: 'A', description: 'tester' }],
+      scenarios: [{ id: 's', title: 'S', worldId: 'w', steps: [{ id: 'x', actorId: 'a', goal: 'Ask', effect: 'read', maxTurns: 1, dependsOn: [] }] }],
+    }),
+  );
+  const cli = new URL('../src/cli.mjs', import.meta.url).pathname;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const child = spawn(process.execPath, [cli, 'run', campaign, '--runs', directory], { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    const [code] = await once(child, 'exit');
+    assert.equal(code, 1);
+    assert.doesNotMatch(stderr, /already open/, `attempt ${attempt + 1}`);
+    assert.equal(existsSync(path), false);
+  }
+});

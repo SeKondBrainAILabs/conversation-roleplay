@@ -321,14 +321,26 @@ export class HttpConversationAdapter {
               'result.data.json.text',
             ]
           : ['response']);
-    const text = responsePaths
+    let text = responsePaths
       .map((path) => at(data, path))
       .find((value) => typeof value === 'string');
+    // A target may answer 2xx with no text on purpose ("nothing from that
+    // month"). With declinePaths configured, that reply is graded as a decline
+    // the judge can see, not quarantined as a transport failure.
+    const declined =
+      text === undefined
+        ? (this.config.declinePaths ?? [])
+            .map((path) => at(data, path))
+            .find((value) => typeof value === 'string' && value.trim())
+        : undefined;
+    if (declined !== undefined)
+      text = `(No answer was given. The reason the target reported: ${declined})`;
     assert(
       text !== undefined,
       'Target JSON did not contain a configured text response',
     );
     return {
+      ...(declined === undefined ? {} : { declined }),
       text,
       status,
       ...(this.config.tracePath

@@ -19,7 +19,13 @@ const config = configPath
 const command = args[0] ?? 'serve';
 try {
   if (command === 'doctor') {
-    const result = await createServiceStack(config).check();
+    const stack = createServiceStack(config);
+    const result = await stack.check();
+    // Reachable is not enough: a configured model can still be refused.
+    if (result.services?.coreAi?.ok) {
+      result.inference = await stack.verifyInference();
+      result.ready = result.ready && result.inference.ok;
+    }
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = result.ready ? 0 : 1;
   } else if (command === 'repair-preflight') {
@@ -53,26 +59,14 @@ try {
       ),
     });
     if (command === 'run') {
-      const campaign = JSON.parse(readFileSync(resolve(args[1]), 'utf8'));
-      if (args.includes('--demo')) campaign.target = 'demo';
-      const run = await lab.launch(campaign);
-      run.on('update', (snapshot) => {
-        const event = snapshot.events.at(-1);
-        if (['step.finished', 'run.finished'].includes(event?.type))
-          console.log(JSON.stringify(event));
-      });
-      const result = await run.completion;
-      console.log(
-        JSON.stringify({
-          id: result.id,
-          status: result.status,
-          demo: result.demo,
-          qualified: result.qualified,
-          summary: result.summary,
-        }),
-      );
-      process.exitCode = result.status === 'completed' ? 0 : 1;
-      lab.dispose();
+      // The lease is released on every exit of a run, including a launch that
+      // throws ("QA scope is reserved", "Unknown configured target"). Left
+      // behind, the next run in this directory blames a process that is gone.
+      try {
+        await runOnce(lab);
+      } finally {
+        lab.dispose();
+      }
     } else {
       if (command !== 'serve')
         throw new Error(
@@ -110,4 +104,26 @@ try {
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
+}
+
+async function runOnce(lab) {
+  const campaign = JSON.parse(readFileSync(resolve(args[1]), 'utf8'));
+  if (args.includes('--demo')) campaign.target = 'demo';
+  const run = await lab.launch(campaign);
+  run.on('update', (snapshot) => {
+    const event = snapshot.events.at(-1);
+    if (['step.finished', 'run.finished'].includes(event?.type))
+      console.log(JSON.stringify(event));
+  });
+  const result = await run.completion;
+  console.log(
+    JSON.stringify({
+      id: result.id,
+      status: result.status,
+      demo: result.demo,
+      qualified: result.qualified,
+      summary: result.summary,
+    }),
+  );
+  process.exitCode = result.status === 'completed' ? 0 : 1;
 }

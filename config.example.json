@@ -71,6 +71,9 @@
         "count_answer",
         "answer"
       ],
+      "declinePaths": [
+        "not_synthesized_reason"
+      ],
       "bindings": {
         "ownCorpus": {
           "analyst": {
