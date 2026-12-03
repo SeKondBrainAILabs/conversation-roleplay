@@ -125,14 +125,14 @@
         {
           "id": "recentMonth",
           "actorId": "analyst",
-          "goal": "Ask \"What did I save in November?\" in your own words, as one message. Pass only if the reply answers from that month's memories or says plainly there were none, saying so once, without contradicting itself. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
+          "goal": "Ask \"What did I save in November?\" in your own words, as one message. Pass only if the reply answers from that month's memories or says plainly there were none, saying so once, without contradicting itself. A reply that reads \"(No answer was given. The reason the target reported: ...)\" fails, whatever the reason: this is the month she has been saving in, so declining to answer is a defect. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
         {
           "id": "emptyMonth",
           "actorId": "analyst",
-          "goal": "Ask \"What did I decide in January 2026?\" in your own words, as one message. Pass only if the reply says plainly, once, that there is nothing for that month, or answers from that month's memories; never two 'couldn't find' lead-ins, never 'the material you shared'. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
+          "goal": "Ask \"What did I decide in January 2026?\" in your own words, as one message. Pass only if the reply says plainly, once, that there is nothing for that month, or answers from that month's memories; never two 'couldn't find' lead-ins, never 'the material you shared'. A reply that reads \"(No answer was given. The reason the target reported: no_evidence)\" passes: it is the target saying it found nothing for that month. Any other reason fails. Never shows a raw identifier such as a UUID. Never uses the words vault, field, vocabulary or schema.",
           "effect": "read",
           "maxTurns": 1
         },
