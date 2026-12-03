@@ -62,6 +62,16 @@ export function validateCampaign(input) {
         ),
       'Invalid reviewed HAI answer map',
     );
+  // Optional rules the judge applies to EVERY step of this campaign, written
+  // once instead of repeated in each goal. Absent, nothing changes.
+  if (input.answerRules !== undefined)
+    assert(
+      Array.isArray(input.answerRules) &&
+        input.answerRules.length >= 1 &&
+        input.answerRules.length <= 10 &&
+        input.answerRules.every((rule) => text(rule, 500)),
+      'answerRules must be 1–10 short sentences',
+    );
   const scenarios = new Set();
   const result = clone(input);
   result.concurrency ??= 4;
