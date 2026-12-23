@@ -583,6 +583,7 @@ export class CampaignRun extends EventEmitter {
           if (offered) {
             this.activity(step, 'evaluating_interface');
             const available = this.adapter.productInterfaces;
+            const productReply = { text: response.text, interface: response.interface };
             const raw = await this.model(this.judgeModel, 'interfaceJudge', {
               actor,
               goal: step.goal,
@@ -590,13 +591,14 @@ export class CampaignRun extends EventEmitter {
               offered,
               chosen,
               available,
-              productReply: { text: response.text, interface: response.interface },
+              productReply,
               conversationHistory: history,
               transcript: step.transcript.map(({ role, text, interface: surface }) => ({
                 role, text, ...(surface && { interface: surface }),
               })),
             });
-            const result = interfaceJudgment(raw, offered, available);
+            const result = interfaceJudgment(raw, offered, available,
+              redact({ chosen, productReply }, this.secrets));
             step.transcript.at(-1).interfaceJudgment = result;
             rejectedInterface = result.actor.verdict === 'fail' || result.product.verdict === 'fail';
             this.record('turn.interface_evaluated', {

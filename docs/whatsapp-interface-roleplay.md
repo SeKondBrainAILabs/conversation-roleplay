@@ -4,6 +4,12 @@ Review the scenario goals and the API evidence required for each result. The pla
 
 For a correction like “fri after 5, not at 5”, a quoted reply can keep the correction with the right offer. A tap can confirm a clear, current proposal. If the date is missing, the product can ask a short question before showing a confirmation. The judge may prefer another interface and still pass a suitable choice.
 
+## How the interface judge reads a turn
+
+The built-in JSON and Core AI judges evaluate the actor's `currentAction` and the product's `currentReply` separately. Prior messages and quoted text are available through `priorContext`. Each option keeps its own handle, even when two previews have identical wording. The actor can choose only from `actorOptions`. Configure `replyInterfaces` to match the formats the QA bridge can actually deliver. The judge sees those formats as `productCapabilities` and checks the labels delivered in `currentReply.controls`.
+
+Each built-in judge must echo the selected `actor.observedOptionId` and explain its product verdict by selecting one `product.observedEvidenceId` from the current passages or controls. The runner resolves that handle to `product.observedExcerpt`, preserving an exact passage of up to 160 characters or a complete button label. This keeps punctuation intact even if a model paraphrases its explanation. The judge records `product.observedInterface` and assesses `product.nextAction` after the actor has acted. A button recommendation must identify a concrete next action. A completed action may need only a text receipt. A preview asking for a tap needs matching controls. If the evaluator has neither visible text nor controls, it must return a null evidence ID and an uncertain product verdict. The bridge's own delivery and presentation checks still apply. Invalid evidence leaves the step unverified and never causes a second send.
+
 ## QA target
 
 The existing PiggyBank target sends web text. Use the opt-in `piggybank-whatsapp` target with a reviewed, contact-free WhatsApp QA bridge and isolated QA identities. Each conversational step requires an independent verifier. For read steps, use an unchanged-state check on the resources at risk. For write steps, verify the exact affected identity and effect, including duplicates and unrelated state. Fixtures and write permissions remain operator-controlled.
