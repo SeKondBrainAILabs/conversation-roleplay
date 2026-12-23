@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { CampaignRun, createAdapter, validateGeneratedCampaign } from '../src/index.mjs';
+import { CampaignRun, JsonChatModel, createAdapter, validateGeneratedCampaign } from '../src/index.mjs';
 
 const parent = {
   id: 'parent', name: 'QA Parent', description: 'Parent in the isolated fixture',
@@ -266,4 +266,93 @@ test('a natural quoted confirmation remains an offered option alongside a button
   assert.deepEqual(bridge.turns[0].action, { kind: 'quote', text: 'yes, confirm friday at 5:30', replyToMessageId: proposal });
   assert.equal(result.steps[0].verification.status, 'passed');
   assert.equal(result.qualified, true);
+});
+
+test('opening turns offer only sends, even when a previous step has a completed conversation', async () => {
+  const model = new JsonChatModel({ url: 'http://model.test', model: 'fixture' });
+  for (const interfaces of [undefined, [{ id: 'text', kind: 'text' }]]) {
+    const payload = {
+      conversationHistory: [{ role: 'assistant', text: 'A previous proposal is ready.' }],
+      transcript: [],
+      step: { instructions: [{ id: 'one', text: 'private fixture instruction' }] },
+      ...(interfaces && { interfaces, openingTurnRequired: true }),
+    };
+    const { body } = await model.transport('actor', payload);
+    const system = body.messages[0].content;
+    assert.match(system, /SEND only/);
+    assert.match(system, /"done":false/);
+    assert.doesNotMatch(system, /"done":true|done:true|private fixture instruction/);
+    assert.match(system, /"instructionIds":\["one"\]/);
+    assert.equal(system.includes('interfaceOptionId'), !!interfaces);
+    assert.doesNotMatch(system, /quote-|button-|Friday at 5:30/);
+    assert.deepEqual(JSON.parse(body.messages[1].content), payload);
+  }
+});
+
+test('only a reply to this step unlocks a separate finish shape with no send or selection', async () => {
+  const model = new JsonChatModel({ url: 'http://model.test', model: 'fixture' });
+  const payload = {
+    transcript: [{ role: 'user', text: 'Can you check?' }],
+    interfaces: [{ kind: 'text', id: 'text' }, { kind: 'voice', id: 'voice' },
+      { kind: 'quote', id: 'quote-2', quotedText: 'private inbox' },
+      { kind: 'button', id: 'button-2-1', label: 'private action' }],
+  };
+  const prompt = async () => (await model.transport('actor', payload)).body.messages[0].content;
+  assert.doesNotMatch(await prompt(), /"done":true/);
+  payload.transcript.push({ role: 'assistant', text: 'A reply' });
+  const system = await prompt();
+  assert.doesNotMatch(system, /private inbox|private action/);
+  for (const { id } of payload.interfaces) assert.ok(system.includes(JSON.stringify(id)));
+  const shapes = system.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
+  const finish = shapes.filter(shape => shape.done);
+  assert.equal(finish.length, 1);
+  assert.equal(finish[0].message, '');
+  assert.equal(Object.hasOwn(finish[0], 'interfaceOptionId'), false);
+  assert.ok(shapes.some(shape => !shape.done && shape.interfaceOptionId && shape.message));
+  assert.ok(shapes.some(shape => !shape.done && shape.interfaceOptionId && shape.message === ''));
+});
+
+test('a quoted final reply gets one format correction and one verified send, never an implicit finish', async (t) => {
+  const bridge = await fixture(t, { quoteConfirm: true });
+  const requests = [];
+  const actorModel = new JsonChatModel({ url: 'http://model.test', model: 'fixture' }, {
+    fetchImpl: async (_url, options) => {
+      const { messages } = JSON.parse(options.body);
+      requests.push(messages);
+      const action = { done: requests.length === 1, message: 'yes, confirm friday at 5:30',
+        interfaceOptionId: 'quote-1', reason: 'Accept the current proposal' };
+      return Response.json({ choices: [{ message: { content: JSON.stringify(action) } }] });
+    },
+  });
+  const result = await new CampaignRun(campaign([
+    { ...baseStep, goal: 'Confirm the offered lesson', effect: 'write', verifierId: 'write' },
+  ]), { adapter: bridge.adapter, actorModel, judgeModel: models([]).judgeModel }).start();
+  assert.equal(requests.length, 2);
+  for (const [system, user] of requests) {
+    assert.match(system.content, /SEND only/);
+    assert.match(system.content, /"done":false/);
+    assert.doesNotMatch(system.content, /"done":true|done:true|private-proposal|private-provider-choice/);
+    assert.equal(JSON.parse(user.content).openingTurnRequired, true);
+  }
+  assert.match(requests[1][0].content, /No interaction was sent/);
+  assert.match(JSON.parse(requests[1][1].content).actorFormatError, /before interacting/);
+  assert.equal(result.modelCalls, 4);
+  assert.equal(result.qualified, true);
+  assert.equal(result.steps[0].verification.status, 'passed');
+  assert.deepEqual(bridge.turns.map(turn => turn.action), [
+    { kind: 'quote', text: 'yes, confirm friday at 5:30', replyToMessageId: proposal },
+  ]);
+});
+
+test('repeated finish plus a quoted message fails closed without a third attempt or any delivery', async (t) => {
+  const bridge = await fixture(t, { quoteConfirm: true });
+  const invalid = { done: true, message: 'yes, confirm friday at 5:30', interfaceOptionId: 'quote-1' };
+  const model = models([invalid, invalid]);
+  const result = await new CampaignRun(campaign([
+    { ...baseStep, effect: 'write', verifierId: 'write' },
+  ]), { adapter: bridge.adapter, ...model }).start();
+  assert.equal(result.modelCalls, 2);
+  assert.equal(result.steps[0].status, 'failed');
+  assert.equal(result.qualified, false);
+  assert.deepEqual(bridge.turns, []);
 });
