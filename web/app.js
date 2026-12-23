@@ -1,4 +1,5 @@
 /** Live conversation board; target/model text is always escaped before rendering. */
+import { createInspector } from './inspector.js';
 const $ = (id) => document.getElementById(id);
 const escape = (value) =>
   String(value ?? '').replace(
@@ -49,13 +50,23 @@ function notice(message) {
   $('notice').textContent = message;
   $('notice').classList.toggle('hidden', !message);
 }
-function showView(next) {
+const inspectTurns = createInspector($('inspect'), api);
+function showView(next, startStep) {
+  const address = new URL(location.href);
+  if (next === 'inspect') address.searchParams.set('view', 'inspect');
+  else address.searchParams.delete('view');
+  history.replaceState(null, '', address);
+  if (next === 'inspect' && current) {
+    followLatest = false;
+    inspectTurns(current, startStep);
+  }
   view = next;
-  for (const name of ['board', 'timeline', 'events']) {
+  for (const name of ['board', 'inspect', 'timeline', 'events']) {
     $(name).classList.toggle('hidden', view !== name);
     $(`view-${name}`).classList.toggle('active', view === name);
   }
   $('nav-live').classList.toggle('selected', view === 'board');
+  $('nav-inspect').classList.toggle('selected', view === 'inspect');
   $('nav-timeline').classList.toggle('selected', view === 'timeline');
 }
 async function refreshRuns({ discover = false } = {}) {
@@ -64,7 +75,7 @@ async function refreshRuns({ discover = false } = {}) {
     ? runs
         .map(
           (run) =>
-            `<button class="run-item ${run.id === current?.id ? 'active' : ''}" data-run="${escape(run.id)}"><strong>${escape(run.name)}</strong><small><span>${escape(run.target)} · ${run.demo ? 'simulation' : 'live product'}</span><span>${escape(title(run.status))}</span></small></button>`,
+            `<button class="run-item ${run.id === current?.id ? 'active' : ''}" data-run="${escape(run.id)}"><strong>${escape(run.name)}</strong><small><span>${escape(run.target)} · ${run.demo ? 'simulation' : activeRun(run) ? 'live product' : 'saved QA'}</span><span>${escape(title(run.status))}</span></small></button>`,
         )
         .join('')
     : '<p class="muted">Your campaigns will appear here.</p>';
@@ -79,6 +90,7 @@ async function refreshRuns({ discover = false } = {}) {
 function attach(run) {
   source?.close();
   current = run;
+  if (view === 'inspect') followLatest = false;
   selectedStep = undefined;
   if ($('detail-dialog').open) $('detail-dialog').close();
   const url = new URL(location.href);
@@ -176,8 +188,13 @@ function render() {
   $('welcome').classList.add('hidden');
   $('workspace').classList.remove('hidden');
   $('run-title').textContent = current.name;
-  $('run-subtitle').textContent =
-    `${current.campaign.scenarios.length} scenarios · ${current.roles.length} people · up to ${current.campaign.concurrency} conversations at once`;
+  $('run-subtitle').textContent = [
+    `${current.campaign.scenarios.length} scenario${current.campaign.scenarios.length === 1 ? '' : 's'}`,
+    `${current.roles.length} ${current.roles.length === 1 ? 'person' : 'people'}`,
+    current.campaign.concurrency === 1
+      ? 'Sequential turns'
+      : `Up to ${current.campaign.concurrency} conversations at once`,
+  ].join(' · ');
   $('run-status').outerHTML =
     `<span id="run-status" class="status ${escape(current.status)}">${escape(title(current.status))}</span>`;
   $('target-label').textContent = current.target;
@@ -237,7 +254,7 @@ function render() {
         steps
           .map((step) => {
             const index = current.steps.indexOf(step);
-            return `<article class="step-card" tabindex="0" role="button" data-step="${index}" aria-label="Inspect ${escape(title(step.id))}"><div class="step-card-top"><div><strong>${escape(title(step.id))}</strong><small>${escape(step.scenarioTitle)}</small></div>${status(step.status)}</div>${!step.transcript.length ? `<div class="step-goal">${escape(step.goal)}</div>` : step.transcript.slice(-4).map(bubble).join('')}${instructionSummary(step)}${activity(step)}${step.status === 'pending' ? `<div class="waiting-copy">↳ ${prerequisites(step).length ? `Waiting for ${escape(prerequisites(step).map(title).join(', '))}` : 'Ready when a lane is available'}</div>` : ''}${step.incident ? `<div class="repair-tag">HAI incident · ${escape(title(step.incident.status))} · fix not verified</div>` : ''}${step.repair ? `<div class="repair-tag">✧ HAI · ${escape(title(step.repair.status))} · ${step.repair.effectVerified ? 'effect verified' : 'not a verified fix'}</div>` : ''}<div class="card-footer ${['failed', 'unverified', 'outcome_unknown'].includes(step.status) ? 'issue' : ''}"><span>${escape(step.error ?? step.judgment?.reason ?? (step.kind === 'fixture' ? 'QA fixture event' : 'No messages yet'))}</span><span>↗</span></div></article>`;
+            return `<article class="step-card" tabindex="0" role="button" data-step="${index}" aria-label="Inspect ${escape(title(step.id))}"><div class="step-card-top"><div><strong>${escape(title(step.id))}</strong><small>${escape(step.scenarioTitle)}</small></div>${status(step.status)}</div>${!step.transcript.length ? `<div class="step-goal">${escape(step.goal)}</div>` : step.transcript.slice(-4).map(bubble).join('')}${instructionSummary(step)}${activity(step)}${step.status === 'pending' ? `<div class="waiting-copy">↳ ${prerequisites(step).length ? `Waiting for ${escape(prerequisites(step).map(title).join(', '))}` : 'Ready when a lane is available'}</div>` : ''}${step.incident ? `<div class="repair-tag">HAI incident · ${escape(title(step.incident.status))} · fix not verified</div>` : ''}${step.repair ? `<div class="repair-tag">✧ HAI · ${escape(title(step.repair.status))} · ${step.repair.effectVerified ? 'effect verified' : 'not a verified fix'}</div>` : ''}<div class="card-footer ${['failed', 'unverified', 'outcome_unknown'].includes(step.status) ? 'issue' : ''}"><span>${escape(step.error ?? step.judgment?.reason ?? (step.kind === 'fixture' ? 'QA fixture event' : step.transcript.length ? 'Inspect recorded evidence' : 'No messages yet'))}</span><span>↗</span></div></article>`;
           })
           .join('') || '<p class="waiting-copy">No steps assigned yet.</p>'
       }</div></section>`;
@@ -262,6 +279,7 @@ function render() {
         `<div class="event"><time>${escape(new Date(event.at).toLocaleTimeString())}</time><b>${escape(event.type)}</b><span>${escape([event.scenarioId, event.stepId, event.actorId].filter(Boolean).join(' / '))}</span>${event.status || event.verdict ? status(event.status ?? event.verdict) : ''}</div>`,
     )
     .join('');
+  if (view === 'inspect') inspectTurns(current);
   updateElapsed();
   if ($('detail-dialog').open && selectedStep !== undefined)
     renderDetail(selectedStep);
@@ -269,6 +287,9 @@ function render() {
 function renderDetail(index) {
   selectedStep = index;
   const step = current.steps[index];
+  $('detail-inspect').disabled = !step.transcript.some(
+    (t) => t.role === 'user',
+  );
   $('detail-title').textContent = title(step.id);
   $('detail-label').textContent = step.scenarioTitle;
   $('detail-body').innerHTML =
@@ -384,8 +405,14 @@ $('run-list').addEventListener('click', async (event) => {
       notice(error.message);
     }
 });
-for (const name of ['board', 'timeline', 'events'])
+for (const name of ['board', 'inspect', 'timeline', 'events'])
   $(`view-${name}`).addEventListener('click', () => showView(name));
+$('nav-inspect').addEventListener('click', () => showView('inspect'));
+$('detail-inspect').addEventListener('click', () => {
+  $('detail-dialog').close();
+  showView('inspect', selectedStep);
+  $('inspect').scrollIntoView({ block: 'start' });
+});
 $('nav-live').addEventListener('click', () => showView('board'));
 $('nav-timeline').addEventListener('click', () => showView('timeline'));
 for (const name of ['board', 'timeline']) {
@@ -500,7 +527,7 @@ try {
       ? report.ready
         ? 'SERVICES CONNECTED'
         : 'SERVICES NEED ATTENTION'
-      : 'LOCAL SIMULATION';
+      : 'LOCAL WORKSPACE';
     $('service-status').title =
       Object.entries(report.services)
         .filter(([, value]) => value.configured)
@@ -513,6 +540,8 @@ try {
   $('service-status').addEventListener('click', () =>
     checkServices().catch((error) => notice(error.message)),
   );
+  if (!meta.servicesConfigured)
+    $('service-status').textContent = 'LOCAL WORKSPACE';
   if (meta.servicesConfigured)
     checkServices().catch((error) =>
       notice(`Shared services: ${error.message}`),
@@ -529,6 +558,8 @@ try {
     .join('\n');
   $('campaign-json').value = pretty(meta.example);
   const requested = new URL(location.href).searchParams.get('run');
+  if (new URL(location.href).searchParams.get('view') === 'inspect')
+    showView('inspect');
   if (requested) {
     try {
       attach(await api(`/api/runs/${encodeURIComponent(requested)}`));

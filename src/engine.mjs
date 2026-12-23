@@ -5,6 +5,7 @@ import { validateCampaign } from './contracts.mjs';
 import { instructionResults } from './instructions.mjs';
 import { incidentEligible, preflightIncidentContracts } from './incidents.mjs';
 import { interfaceJudgment, publicInterface, selectInterface } from './conversation-interfaces.mjs';
+import { checkRubric } from './rubric.mjs';
 import { assert, at, clone, now, redact, sleep, uuid } from './util.mjs';
 
 const good = new Set(['passed', 'simulated']);
@@ -80,19 +81,30 @@ export class CampaignRun extends EventEmitter {
       events: [],
       qualified: false,
     };
+    // Bind the approved criteria to this exact runtime step and keep them out
+    // of actor prompts, product inputs and sibling histories.
+    this.judgeRules = new WeakMap();
     for (const scenario of this.campaign.scenarios)
-      for (const step of scenario.steps)
-        this.state.steps.push({
+      for (const step of scenario.steps) {
+        const { reviewRubric, ...definition } = clone(step);
+        const current = {
           scenarioId: scenario.id,
           scenarioTitle: scenario.title,
           worldId: scenario.worldId,
-          ...clone(step),
+          ...definition,
           status: 'pending',
           transcript: [],
           artifacts: {},
           conversationId: null,
           inFlight: false,
-        });
+        };
+        if (reviewRubric)
+          this.judgeRules.set(
+            current,
+            checkRubric(this.campaign.target, scenario.id, step),
+          );
+        this.state.steps.push(current);
+      }
     this.persist();
   }
   snapshot() {
@@ -532,7 +544,10 @@ export class CampaignRun extends EventEmitter {
           this.activity(step, 'evaluating');
           lastJudgment = await this.model(this.judgeModel, 'judge', {
             actor,
-            goal: step.goal,
+            goal: judgedGoal(step.goal, [
+              ...(this.campaign.answerRules ?? []),
+              ...(this.judgeRules.get(step) ?? []),
+            ]),
             effect: step.effect,
             conversationHistory: history,
             transcript: step.transcript,
@@ -726,4 +741,9 @@ export class CampaignRun extends EventEmitter {
     step.activity = { phase: 'finished', since: step.finishedAt };
     this.record('step.finished', { ...ref, status: step.status });
   }
+}
+
+// Reviewed expectations are scoped to this single step and the judge alone.
+export function judgedGoal(goal, rules) {
+  return rules?.length ? [goal, ...rules].join(' ') : goal;
 }

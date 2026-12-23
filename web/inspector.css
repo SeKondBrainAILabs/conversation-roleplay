@@ -1,0 +1,413 @@
+/* Inspector surfaces only recorded information. Product card buttons are inert. */
+#inspect {
+  --slate: #52627b;
+  --rule: #e0e6ee;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#inspect :is(button, input, textarea, select):focus-visible {
+  outline: 3px solid #94b2ff;
+  outline-offset: 2px;
+}
+#inspect button {
+  font-size: 12px;
+}
+#inspect label {
+  font-size: 12px;
+  color: var(--slate);
+  min-width: 0;
+}
+#inspect :is(input, select, textarea) {
+  font-size: 13px;
+  padding: 9px 10px;
+}
+#detail-inspect {
+  margin-bottom: 18px;
+  color: #244be8;
+}
+.ir-picker,
+.ir-heading,
+.ir-turn-title,
+.ir-caption,
+.ir-judges,
+.ir-form-head,
+.ir-actions,
+.ir-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ir-picker {
+  margin: 0 0 18px;
+  font-size: 12px;
+  color: var(--slate);
+}
+.ir-picker label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 auto 0 0;
+  flex: 1;
+}
+#ir-lane {
+  max-width: 460px;
+  min-width: 140px;
+  margin-top: 0;
+  background: white;
+}
+.ir-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: start;
+}
+.ir-panel,
+.ir-empty {
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  background: white;
+  overflow: hidden;
+  box-shadow: 0 2px 4px #233d7205;
+}
+.ir-empty {
+  padding: 24px;
+  color: var(--slate);
+}
+.ir-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  padding: 16px 19px;
+  font-size: 15px;
+  gap: 6px;
+}
+.ir-heading > span,
+.ir-turn-title,
+.ir-info small,
+.ir-form small {
+  color: var(--slate);
+  font-size: 11.5px;
+}
+.ir-thread {
+  padding: 11px;
+  background: #f9fbff;
+  overflow-y: auto;
+  max-height: min(990px, 82vh);
+  scrollbar-width: thin;
+}
+#inspect .ir-turn {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border-radius: 11px;
+  padding: 14px 15px 16px;
+  border: 1px solid var(--rule);
+  background: #fff;
+  color: var(--ink);
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+#inspect .ir-turn:last-child {
+  margin-bottom: 0;
+}
+#inspect .ir-turn:hover {
+  border-color: #adc3ff;
+}
+#inspect .ir-turn[aria-pressed='true'] {
+  border-color: #3c63ee;
+  box-shadow: 0 0 0 2px #335cff18;
+}
+.ir-turn-title {
+  font-weight: 600;
+  margin-bottom: 11px;
+}
+.ir-turn-title > span:last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.ir-mark {
+  color: #2952c5;
+}
+.ir-bubble {
+  display: block;
+  white-space: pre-wrap;
+  margin: 0 auto 0 0;
+  padding: 11px 13px;
+  background: #eef3f8;
+  border-radius: 12px 12px 12px 2px;
+  width: fit-content;
+  max-width: 95%;
+  text-align: left;
+}
+.ir-bubble.ir-author {
+  background: #e9eeff;
+  color: #1d3478;
+  margin: 0 0 10px auto;
+  border-radius: 12px 12px 2px 12px;
+}
+.ir-caption {
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  color: #496183;
+  margin: 0 0 5px;
+  justify-content: space-between;
+}
+.ir-caption time {
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ir-quote {
+  display: block;
+  padding-left: 8px;
+  border-left: 2px solid #849df9;
+  color: #4c6397;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+.ir-buttons {
+  margin-top: 10px;
+  gap: 5px;
+}
+.ir-buttons span {
+  background: white;
+  color: #284dbf;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.ir-pending {
+  display: inline-block;
+  margin: 8px 0;
+  font-style: italic;
+  color: var(--slate);
+}
+.ir-chip {
+  display: inline-flex;
+  white-space: nowrap;
+  text-transform: capitalize;
+  font-weight: 600;
+  font-size: 11px !important;
+  line-height: 1.45;
+  background: #fff1d4;
+  color: #844c04 !important;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+.ir-chip:is(.passed, .pass, .checks_passed) {
+  background: #e4f5ef;
+  color: #0c6a50 !important;
+}
+.ir-chip:is(.failed, .fail, .conflict, .invalid_request) {
+  background: #ffe9ed;
+  color: #ad233e !important;
+}
+.ir-info,
+.ir-form {
+  padding: 18px 20px;
+  font-size: 13px;
+}
+.ir-judges {
+  justify-content: space-between;
+  font-size: 12px;
+}
+.ir-info p,
+.ir-form p {
+  margin: 9px 0;
+  color: var(--slate);
+  font-size: 12.5px;
+}
+.ir-info .ir-alert {
+  background: #fff0e3;
+  color: #8e4609;
+  padding: 10px;
+  border-radius: 8px;
+}
+.ir-info h4 {
+  margin: 18px 0 9px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.ir-info h4 > span {
+  float: right;
+  color: var(--slate);
+  font-weight: 500;
+  font-size: 11px;
+}
+.ir-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 4px 8px;
+  padding: 10px 0;
+  border-top: 1px solid #edf1f7;
+}
+.ir-row p,
+.ir-row small {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.ir-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+  color: #394966;
+  font-size: 12px;
+}
+.ir-check .ok {
+  color: #127058;
+}
+.ir-check .gap {
+  color: #a63627;
+}
+.ir-form {
+  border-top: 1px solid var(--rule);
+  background: #fafbfe;
+}
+.ir-form-head {
+  font-size: 15px;
+  justify-content: space-between;
+}
+.ir-form-head span {
+  font-size: 12px;
+  color: #0c6a50;
+}
+.ir-form label {
+  margin-bottom: 11px;
+}
+.ir-form input,
+.ir-form textarea,
+.ir-form select {
+  background: white;
+}
+.ir-form .ir-import {
+  display: flex;
+  border: 1px dashed #b7c5da;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 7px;
+}
+#inspect #ir-file {
+  width: 100%;
+  max-width: 100%;
+  font-size: 11px;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+.ir-source {
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 7px;
+  background: #e9eeff;
+  color: #1d3478;
+}
+#ir-remove {
+  display: block;
+  padding: 4px 7px;
+  margin-top: 8px;
+}
+.ir-approval {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+#inspect .ir-approval input {
+  width: auto;
+  margin: 3px 0 0;
+}
+.ir-form small {
+  display: block;
+  margin: 10px 0 0;
+}
+#ir-status:not(:empty) {
+  padding: 10px 20px 18px;
+  font-size: 12px;
+  background: #fff2d8;
+  color: #784601;
+}
+@media (max-width: 1130px) {
+  .tabs {
+    flex-wrap: wrap;
+  }
+  .ir-grid {
+    gap: 12px;
+  }
+  .ir-heading,
+  .ir-info,
+  .ir-form {
+    padding: 13px;
+  }
+  .ir-picker label {
+    flex-basis: 100%;
+  }
+  .ir-thread {
+    padding: 7px;
+  }
+  #inspect .ir-turn {
+    padding: 10px;
+  }
+}
+@media (max-width: 930px) {
+  .ir-grid {
+    grid-template-columns: 1fr;
+  }
+  .ir-thread {
+    max-height: 58vh;
+  }
+  .view-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .ir-heading {
+    padding: 13px;
+  }
+  .ir-form input,
+  .ir-form textarea,
+  .ir-form select {
+    font-size: 16px !important;
+  }
+}
+@media (max-width: 540px) {
+  #inspect .ir-picker label {
+    display: block;
+  }
+  #ir-lane {
+    margin-top: 6px;
+  }
+  .ir-picker {
+    justify-content: space-between;
+  }
+  .ir-picker > span {
+    font-size: 11px;
+  }
+  .ir-turn-title {
+    gap: 6px;
+  }
+  .ir-chip {
+    font-size: 10px !important;
+  }
+  .ir-bubble {
+    max-width: 100%;
+    padding: 10px;
+  }
+  .ir-heading > span {
+    font-size: 11px;
+  }
+  .ir-row {
+    grid-template-columns: 1fr;
+  }
+  .ir-row > .ir-chip {
+    justify-self: start;
+  }
+  .ir-info h4 > span {
+    float: none;
+    margin-left: 5px;
+  }
+}

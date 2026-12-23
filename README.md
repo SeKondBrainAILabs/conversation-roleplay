@@ -306,6 +306,41 @@ The configured run directory stores private JSON snapshots and an append-only ev
 
 The runner remains a standalone package; its optional Kora One integration uses the shared capability control plane rather than owning CognitionOS data. Stable run/scenario/step/conversation/message/provider IDs retain local evidence provenance; the incident carries an opaque correlation reference. Persist only concise evidence and decision provenance in the shared graph, not private model reasoning or credentials. Product API state remains authoritative.
 
+## Inspect conversations and turn findings into regression cases
+
+Select a saved campaign and choose **Turn inspector**, or open `/?run=<run-id>&view=inspect`. The selector groups messages by scenario, world, actor and conversation. A turn uses its own paired message ID, timing, recorded interface, verdict, instruction results and API checks. A failed check alongside a positive judge result appears as a conflict. Missing evidence stays visible. Buttons recorded by the WhatsApp QA bridge are inert.
+
+The **Activity** timeline shows recorded actor, product, API observer, judge and HAI events for the entire QA step. When a step has multiple turns, each turn shares this timeline and retains its own API checks. A repair proposal or a published incident does not prove a fix. The inspector displays public activity labels and UTC times, leaving provider IDs, arguments and clarification answers out of the timeline.
+
+1. Select a turn or choose **Next issue**. Live and simulated runs are read-only. Once a product run is closed, choose a reply and enter an observation, expected next step and interface.
+2. Optionally import a reviewed `kora.lesson.v1` JSON file from a PiggyBank, Basanti or Kora inspector. Kora cases require the exact saved target ID `kora`. The browser accepts only the six fields below. The source case can suggest a draft. Review the expected result against this QA turn, change it as appropriate and explicitly approve the association.
+3. Add a brief private explanation without personal data or secrets. **Save review** writes under the leased run directory in `.reviews/` using the run snapshot digest, selected turn and review revision. Stale saves and stale exports fail. The original report is unchanged.
+4. **Export saved draft** downloads a non-executable `conversation-roleplay.review.v1` case. Only fixed categories, structured expectations and generic checks leave the inspector. No messages, names, identifiers, timestamps or private notes are copied. Review the expected behavior before attaching it to an independently authored synthetic campaign. The draft cannot launch a campaign, replay a message or change a product or HAI configuration.
+
+Example of the input format
+
+```json
+{"schema":"kora.lesson.v1","product":"basanti","issue":"missed_request","expected":"conflict","observed":"confirm","reviewed":true}
+```
+
+Use only isolated QA runs in this local workspace. Treat the run directory and the existing full **Export JSON** report as private. That report includes transcripts. The **Export saved draft** action is intended for sharing sanitized expectations.
+
+### Apply the review to one future QA step
+
+Choose a synthetic campaign with its own roles, independently written prompts, QA bindings and existing observer. For example, a PiggyBank draft that expects two instructions and one authorized write can be attached to the `createBoth` step in the example compound campaign.
+
+```sh
+node src/compile-review.mjs examples/multi-instruction.json conversation-regression.json compoundChores createBoth reviewed-qa.json
+node src/cli.mjs validate reviewed-qa.json
+```
+
+The compiler takes a campaign file, an exported review, the scenario ID, the step ID and a **new** output path. It creates a private file and refuses to overwrite an existing one. Embedders can call `compileRegression(campaign, draft, scenarioId, stepId)` for the same transformation in memory. Neither operation launches a campaign or uses product credentials.
+
+- The product must be `piggybank`, `basanti` or `kora`, matching the campaign's exact target ID. Older drafts need a matching product case. Drafts without a product binding cannot be compiled.
+- The selected conversation needs a verifier, the same instruction count and compatible write policy. An execution expectation requires an existing write step and leaves all approval and refusal requirements in force. Other expectations require a read-only or no-effect step. An existing rubric is never overwritten.
+- The compiler checks the draft against the fixed wording generated from its categories. Only the selected judge receives those criteria, after the campaign's original answer rules. No draft prose enters prompts. The actor, sibling steps, original instructions, roles, observer bindings, repair answers and authority stay unchanged.
+- The review file is unsigned. Validate its source and inspect the output before any separate QA run. Never use a transcript or production campaign as the brief. The compiler rejects run history but cannot tell whether independently supplied text is synthetic.
+
 ## Repository and validation
 
 `src/` contains the engine, shared-service clients and adapters; `web/` the dependency-free dashboard; `examples/` a complete lifecycle; `deploy/` the Compose definition and trusted deployment runner; and `test/` scheduler, HTTP contract, service authentication, HAI and deployment regressions. Import the library through `src/index.mjs`; it does not import either product's source or databases.
