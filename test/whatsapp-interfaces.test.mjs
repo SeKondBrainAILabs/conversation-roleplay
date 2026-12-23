@@ -356,3 +356,52 @@ test('repeated finish plus a quoted message fails closed without a third attempt
   assert.equal(result.qualified, false);
   assert.deepEqual(bridge.turns, []);
 });
+
+test('the current receipt must support the interface verdict without repeating an observed write', async t => {
+  for (const [excerpt, status] of [['Friday is booked.', 'passed'], ['Confirm Friday', 'unverified']]) {
+    const bridge = await fixture(t);
+    const scripted = models([{ interfaceOptionId: 'button-1-1', message: '' }]);
+    const calls = [];
+    const review = new JsonChatModel({ url: 'https://qa.invalid', model: 'test' }, {
+      fetchImpl: async (_, request) => {
+        const input = JSON.parse(JSON.parse(request.body).messages[1].content);
+        calls.push(input);
+        const result = {
+          actor: {
+            observedOptionId: input.currentAction.optionId, preferredOptionId: input.currentAction.optionId,
+            verdict: 'pass', reason: 'The actor confirmed the proposed time.',
+          },
+          product: {
+            observedInterface: input.currentReply.kind, nextAction: null,
+            observedEvidenceId: input.currentReply.passages.find(p => p.value === excerpt)?.id ?? 'old-control',
+            preferredInterface: 'text', verdict: 'pass',
+            reason: 'The receipt acknowledges the booking.',
+          },
+        };
+        return Response.json({ choices: [{ message: { content: JSON.stringify(result) } }] });
+      },
+    });
+    const judgeModel = { complete: (purpose, ...args) =>
+      (purpose === 'interfaceJudge' ? review : scripted.judgeModel).complete(purpose, ...args) };
+    const result = await new CampaignRun(campaign([{
+      ...baseStep, goal: 'Book the Friday makeup lesson', effect: 'write', verifierId: 'write',
+    }]), { adapter: bridge.adapter, actorModel: scripted.actorModel, judgeModel }).start();
+    const [step] = result.steps;
+    assert.equal(bridge.turns.length, 1);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].currentReply.passages[0].value, 'Friday is booked.');
+    assert.equal(calls[0].currentReply.kind, 'text');
+    assert.deepEqual(calls[0].currentReply.controls, []);
+    assert.equal(result.modelCalls, 3);
+    assert.equal(step.verification.status, 'passed');
+    assert.equal(step.judgment.verdict, 'pass');
+    assert.equal(step.status, status);
+    assert.equal(result.qualified, status === 'passed');
+    if (status === 'passed') {
+      assert.equal(step.transcript[1].interfaceJudgment.product.observedExcerpt, excerpt);
+    } else {
+      assert.equal(step.errorSource, 'interface_evaluator');
+      assert.equal(step.error, 'Interface review requires a current evidence ID');
+    }
+  }
+});
