@@ -1,6 +1,7 @@
 /** Validate human-authored and model-generated campaigns before any target calls. */
 import { assert, clone, isObject } from './util.mjs';
 import { isDeepStrictEqual } from 'node:util';
+import { checkRubric } from './rubric.mjs';
 
 const identifier = (value) =>
   typeof value === 'string' && /^[a-zA-Z][\w-]{0,63}$/.test(value);
@@ -61,6 +62,16 @@ export function validateCampaign(input) {
             ),
         ),
       'Invalid reviewed HAI answer map',
+    );
+  // Optional rules the judge applies to EVERY step of this campaign, written
+  // once instead of repeated in each goal. Absent, nothing changes.
+  if (input.answerRules !== undefined)
+    assert(
+      Array.isArray(input.answerRules) &&
+        input.answerRules.length >= 1 &&
+        input.answerRules.length <= 10 &&
+        input.answerRules.every((rule) => text(rule, 500)),
+      'answerRules must be 1–10 short sentences',
     );
   const scenarios = new Set();
   const result = clone(input);
@@ -209,6 +220,8 @@ export function validateCampaign(input) {
           new Set(step.after).size === step.after.length,
         'Invalid conversation ordering',
       );
+      if (Object.hasOwn(step, 'reviewRubric'))
+        checkRubric(result.target, scenario.id, step);
       steps.set(step.id, step);
     }
     const visit = (id, visiting = new Set(), visited = new Set()) => {
@@ -285,6 +298,10 @@ export function validateGeneratedCampaign(
   });
   for (const scenario of valid.scenarios)
     for (const step of scenario.steps) {
+      assert(
+        !Object.hasOwn(step, 'reviewRubric'),
+        'Planner cannot author reviewed regression criteria',
+      );
       if (worlds)
         assert(
           worlds.some(

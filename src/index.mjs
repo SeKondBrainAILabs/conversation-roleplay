@@ -1,5 +1,6 @@
 /** Public embedding interface for product CI and custom adapters. */
 export { CampaignRun } from './engine.mjs';
+export { compileRegression } from './regression.mjs';
 export { RunStore } from './store.mjs';
 export {
   KoraOneIncidentClient,

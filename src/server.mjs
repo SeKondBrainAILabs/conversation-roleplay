@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { inspectRun } from './reviews.mjs';
 import { RunStore } from './store.mjs';
 import { CampaignRun } from './engine.mjs';
 import { DemoModel } from './model.mjs';
@@ -399,6 +400,23 @@ export function createLab(
         const run = await launch(await body(req));
         return json(res, 202, run.snapshot());
       }
+      const review = url.pathname.match(
+        /^\/api\/runs\/([\w-]+)\/reviews(\/export)?$/,
+      );
+      if (review) {
+        const [, id, download] = review;
+        if (req.method === 'GET' && !download)
+          return json(res, 200, inspectRun(store, id, 'list'));
+        if (req.method === 'POST') {
+          const input = await body(req);
+          return json(
+            res,
+            200,
+            inspectRun(store, id, download ? 'export' : 'save', input),
+          );
+        }
+        return json(res, 405, { error: 'Method not allowed' });
+      }
       const match = url.pathname.match(
         /^\/api\/runs\/([\w-]+)(?:\/(events|control|export))?$/,
       );
@@ -530,7 +548,14 @@ export function createLab(
       }
       if (
         req.method === 'GET' &&
-        ['/', '/app.js', '/style.css'].includes(url.pathname)
+        [
+          '/',
+          '/app.js',
+          '/review-data.js',
+          '/inspector.js',
+          '/style.css',
+          '/inspector.css',
+        ].includes(url.pathname)
       ) {
         const path = join(
           root,
